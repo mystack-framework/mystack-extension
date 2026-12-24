@@ -2,6 +2,12 @@
 
 All notable extension-package changes are documented here. Package versions describe VS Code extension delivery only; MyStack Framework itself follows a versionless rolling `main` branch.
 
+## 1.3.0
+
+- Regenerated IDE stubs and snippets from the latest 33-library MyStack source (including `PHAI_Local`, `PHWK`, `PHRO` CAPTCHA, `PHML` theme bootstrap, `PHDB` multi-driver, `PHEM` mail queue).
+- Added Queue Status, List Schedules, Migration Status, Build Docs & AI Catalog, and Run App Tests commands.
+- Updated the status-bar command picker and packaged `mystack-helper-1.3.0.vsix`.
+
 ## 1.2.0
 
 - Added Run Audit, List Routes, Serve Dev Server, Generate Scaffold and Clear Component Cache commands.

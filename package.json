@@ -2,7 +2,7 @@
   "name": "mystack-helper",
   "displayName": "MyStack Framework Helper",
   "description": "Official VS Code language support, source-aware stubs, snippets and workspace tools for MyStack Framework.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "publisher": "Sakibweb",
   "license": "MIT",
   "author": {
@@ -38,6 +38,11 @@
     "onCommand:mystack.serve",
     "onCommand:mystack.generate",
     "onCommand:mystack.cacheClear",
+    "onCommand:mystack.queueStatus",
+    "onCommand:mystack.scheduleList",
+    "onCommand:mystack.migrateStatus",
+    "onCommand:mystack.docsBuild",
+    "onCommand:mystack.testApp",
     "onLanguage:php"
   ],
   "main": "./extension.js",
@@ -75,6 +80,11 @@
       { "command": "mystack.serve", "title": "MyStack: Serve Dev Server", "category": "MyStack" },
       { "command": "mystack.generate", "title": "MyStack: Generate Scaffold", "category": "MyStack" },
       { "command": "mystack.cacheClear", "title": "MyStack: Clear Component Cache", "category": "MyStack" },
+      { "command": "mystack.queueStatus", "title": "MyStack: Queue Status", "category": "MyStack" },
+      { "command": "mystack.scheduleList", "title": "MyStack: List Schedules", "category": "MyStack" },
+      { "command": "mystack.migrateStatus", "title": "MyStack: Migration Status", "category": "MyStack" },
+      { "command": "mystack.docsBuild", "title": "MyStack: Build Docs & AI Catalog", "category": "MyStack" },
+      { "command": "mystack.testApp", "title": "MyStack: Run App Tests", "category": "MyStack" },
       { "command": "mystack.showCommands", "title": "MyStack: Show Commands", "category": "MyStack" }
     ],
     "configuration": {
@@ -110,7 +120,12 @@
         { "command": "mystack.routes" },
         { "command": "mystack.serve" },
         { "command": "mystack.generate" },
-        { "command": "mystack.cacheClear" }
+        { "command": "mystack.cacheClear" },
+        { "command": "mystack.queueStatus" },
+        { "command": "mystack.scheduleList" },
+        { "command": "mystack.migrateStatus" },
+        { "command": "mystack.docsBuild" },
+        { "command": "mystack.testApp" }
       ]
     }
   }

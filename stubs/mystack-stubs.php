@@ -39,34 +39,74 @@ class Importer {
 class PHAI {
     /** Sets AI provider accounts. */
     public static function setAccounts(array $accounts) {}
+    /** Adds a single provider account or OpenAI-compatible custom endpoint. */
+    public static function addAccount(string $provider, array|string $config): void {}
     /** Sets AI provider priority order. */
     public static function setPriority(array $priority) {}
     /** Sets AI models for providers. */
     public static function setModels(array $models) {}
     /** Sets the default timeout for AI requests. */
     public static function setTimeout(int $seconds) {}
-    /** Gets models for a specific provider. */
-    public static function getModels(string $provider) {}
+    /** Sets cooldown duration (seconds) for rate-limited/failing accounts in PHLS/memory. */
+    public static function setCooldown(int $seconds): void {}
+    /** Sets a graceful fallback text or callable returned when all providers fail. */
+    public static function setFallback(mixed $fallback): void {}
+    /** Gets models for a specific provider, or all provider models when omitted. */
+    public static function getModels(?string $provider = NULL) {}
+    /** Clears any cached provider/account rate-limit cooldowns. */
+    public static function clearCooldowns(): void {}
     /** Registers a bridge process and its pipes. */
     public static function registerBridgeProcess($key, $process, $pipes) {}
     /** Gets a registered bridge process. */
     public static function getBridgeProcess($key) {}
     /** Cleans up all registered bridge processes. */
     public static function cleanup() {}
-    /** AI API SERVE (Universal Compatibility Bridge - Final) */
+    /** AI API SERVE (Universal Compatibility Bridge) */
     public static function serve(string $prefix = '/v1', ?string $apiKey = NULL) {}
     public static function clusterAPI(string $path = '/v1/chat/completions', ?string $apiKey = NULL) {}
+    public static function isAccountInCooldown(string $provider, string $apiKey, string $baseUrl = ''): bool {}
+    public static function markAccountCooldown(string $provider, string $apiKey, string $baseUrl = '', ?int $seconds = NULL): void {}
     public static function cluster(mixed $input, array $options = []) {}
+    /** Enables or disables automatic local PHAI_Local engine fallback when external AI providers fail or are unconfigured. */
+    public static function useLocalFallback(bool $enabled = true, string $namespace = 'default'): void {}
+    /** Returns an independent offline local AI/NLP/ML engine instance (zero external LLM, zero heavy hardware). */
+    public static function local(string $namespace = 'default', ?string $dbPath = NULL): \PHAI_Local {}
+    /** Render a customizable, multi-usage offline AI widget (Chat, RAG, KG, Summarize, Analyze) */
+    public static function localWidget(array $options = []): string {}
+    /** Register customizable, multi-usage PHAI_Local routes (UI + /ask + /feedback + /reset + /stats) */
+    public static function localRoutes(string $prefix = '/ai', array $options = []): void {}
+    /** Direct chat completion helper returning the full response payload. */
+    public static function chat(mixed $messages, array $options = []): array {}
+    /** Real-time token streaming helper across OpenAI-compatible SSE, Anthropic & Gemini (falls back cleanly to chunked cluster/local output). */
+    public static function stream(mixed $input, callable $onDelta, array $options = []): array {}
+    /** Generate dense normalized vector embeddings offline (PHAI_Local 64-dim LSA/TF-IDF) or via cloud Embeddings API. */
+    public static function embed(array|string $input, array $options = []): array {}
+    public static function cosineSimilarity(array $a, array $b): float {}
+    /** Direct text prompt helper returning assistant text (or fallback string on failure). */
+    public static function ask(mixed $input, array $options = []): string {}
+    /** Structured JSON helper that parses JSON object/array from the model response. */
+    public static function json(mixed $input, array $options = []): ?array {}
     public static function getInstance(): \PHAI {}
+    /** Return read-only snapshot of registered MCP tools, prompts, resources & aliases. */
+    public static function registeredMcp(): array {}
     public static function routes(string $path = '/mcp') {}
-    public static function tool(string $name, string $description, array $schema, mixed $handler): \PhaiBuilder {}
-    public static function prompt(string $name, string $description, array $arguments, mixed $handler): \PhaiBuilder {}
+    public static function tool(string $name, string $description, callable|array $schema = [], mixed $handler = NULL): \PhaiBuilder {}
+    public static function prompt(string $name, string $description = '', array $arguments = [], mixed $handler = NULL): \PhaiBuilder {}
     public static function resource(string $uri, string $name, string $description, mixed $handler): \PhaiBuilder {}
     public static function resourceTemplate(string $uriTemplate, string $name, string $description, mixed $handler): \PhaiBuilder {}
     public static function alias(string $customAlias, string $targetMethod) {}
     public static function middleware(callable $middleware) {}
     public function handleRequest($data) {}
+    public static function isSafeRemoteUrl(string $url, bool $allowPrivate = false, array $allowedHosts = []): bool {}
     public static function bridge(string $target, string $method, array $params = [], $options = []) {}
+    /** Handle DevTools AI Studio AJAX actions (phai_*). Debug-mode protected. */
+    public static function studioHandler(array $input = []): array {}
+    /** Render the Neuro-Symbolic AI Studio HTML UI for DevTools AI tab. */
+    public static function studioMarkup(string $dataUrl = ''): string {}
+    /** Return scoped CSS for the DevTools AI Studio workspace. */
+    public static function studioCss(): string {}
+    /** Return self-contained JS controller for the DevTools AI Studio workspace. */
+    public static function studioScript(string $dataUrl = ''): string {}
 }
 
 /** Source: library/PHAI.php */
@@ -85,6 +125,204 @@ class PhaiMemory {
 /** Source: library/PHAI.php */
 class PHAI_AI {
     public static function call(string $provider, mixed $input, string $apiKey, array $options = []) {}
+    public static function defaultModelsFor($p): array {}
+    public static function streamCall(string $provider, mixed $input, string $apiKey, callable $onDelta, array $options = []): array {}
+    public static function embedCall(string $provider, array|string $input, string $apiKey, array $options = []): array {}
+}
+
+/** Source: library/PHAI.php */
+class PHAI_Local {
+    public function __construct(string $namespace = 'default', ?string $dbPath = NULL) {}
+    public function reset(): self {}
+    public static function normalizeDigits(string $text): string {}
+    public static function fstNormalize(string $text): string {}
+    /** Return tiered Top 100+ language registry metadata supported across PHAI_Local. */
+    public static function languageRegistry(): array {}
+    public static function foldLatinDiacritics(string $text): string {}
+    public static function normalizeText(string $text): string {}
+    public static function jaroWinkler(string $a, string $b): float {}
+    public static function damerauLevenshtein(string $a, string $b): int {}
+    public static function lcsSimilarity(string $a, string $b): float {}
+    /** Soundex + Metaphone-style Latin & Banglish phonetic root folding. */
+    public static function phoneticKey(string $word): string {}
+    public static function detectLanguageInfo(string $text): array {}
+    public static function sentences(string $text): array {}
+    public static function tokenize(string $text): array {}
+    /** Split joined compound words (camelCase, snake/kebab, or joined Banglish/English/Bengali stems) */
+    public static function splitCompoundWord(string $word): array {}
+    /** Parse negation, contrast, and exclusion scopes in Bengali, Banglish, and English. */
+    public static function parseNegationScope(string $text): array {}
+    public static function stemToken(string $tok): string {}
+    public function addPattern(string $pattern, string $target, string $category = 'trigger', array $payload = []): self {}
+    public function addPatterns(array $items): self {}
+    /** Multi-pattern Aho-Corasick scan in O(n + m + z) verifying word boundaries. */
+    public function ahoCorasickScan(string $text): array {}
+    public function addSynonyms(array $groups): self {}
+    public function train(array $dataset, bool $retrainModel = true): self {}
+    public function addExample(string $label, string $text, bool $retrainModel = true): self {}
+    public function feedback(string $text, string $correctLabel, bool $incremental = true): self {}
+    /** Online Passive-Aggressive (PA-I) incremental update without full dataset retrain. */
+    public function learnIncremental(string $text, string $label): self {}
+    /** List ambiguous/unknown queries queued for Active Learning review. */
+    public function reviewQueue(string $status = 'pending', int $limit = 50): array {}
+    /** Resolve a queued Active Learning item and optionally apply incremental learning. */
+    public function resolveReview(int $id, string $correctLabel, bool $learn = true): bool {}
+    /** Public offline 64-dim dense normalized embedding vector for semantic similarity & search. */
+    public function embedVector(string $text): array {}
+    /** Unsupervised Byte-Pair Encoding (BPE) subword learner trained purely on the namespace corpus. */
+    public function trainBpeFromCorpus(int $maxMerges = 80): array {}
+    /** Segment an unseen or compound word using corpus-learned BPE merges. */
+    public function bpeSegment(string $word): array {}
+    /** Unsupervised Intent & Topic Discovery via Spherical K-Means over embeddings + TF-IDF keyword labeling. */
+    public function discoverTopics(array $unlabeledTexts = [], int $k = 0): array {}
+    /** Record Contextual Bandit (UCB1) reward for an answer expert ('intent', 'knowledge_graph', 'knowledge', 'pcfg_synthesis', 'episodic_memory'). */
+    public function recordExpertFeedback(string $expert, float $reward): array {}
+    /** / */
+    public function getBanditStats(): array {}
+    /** Induce natural-language sentence templates per predicate directly from uploaded documents. */
+    public function induceTemplatesFromDocs(): array {}
+    /** Automatically sweep confidence thresholds on namespace samples to maximize F1 and store optimal_threshold. */
+    public function autoTuneThreshold(): float {}
+    public function getOptimalThreshold(): float {}
+    /** Autonomous "Sleep" Memory Consolidation: */
+    public function consolidate(int $maxEpisodicAgeDays = 7, bool $autoTrainTopics = false): array {}
+    /** Schedule periodic autonomous memory consolidation via PHWK cron when available. */
+    public static function scheduleConsolidation(string $cron = '0 3 * * *', string $namespace = 'default'): bool {}
+    public function fit(): self {}
+    /** Execute strict 5-layer neuro-symbolic inference with Layer 4 anti-hallucination safety lock (>= 0.85). */
+    public function predict(string $text, float $threshold = self::SAFETY_THRESHOLD, bool $withTrace = false): array {}
+    /** Lightweight HMM + Viterbi Sequence POS Tagger across Unicode scripts. */
+    public function posTag(string $text): array {}
+    public function addEntity(string $name, array $valuesOrAliases, string $mode = 'fuzzy'): self {}
+    public function extractEntities(string $text): array {}
+    public function analyze(string $text): array {}
+    /** Extract structured (subject, predicate, object) relation triples from natural EN/BN/Banglish text. */
+    public function extractRelations(string $text): array {}
+    /** Configure a runtime persona for PHAI_Local responses in the current namespace. */
+    public function setPersona(array|string $persona): self {}
+    public function getPersona(): array {}
+    /** Configure default-ON cognitive & affective engines (emotion, preferences, decision, decoder, situation, deep_analysis). */
+    public function setCognitiveConfig(array $options): self {}
+    /** / */
+    public function getCognitiveConfig(): array {}
+    /** Analyze multi-axis affect (joy, love, anger, hurt/oviman, sadness, calm) and PAD scores without hardcoded replies. */
+    public static function analyzeEmotion(string $text): array {}
+    /** Update & persist decaying emotional state for a session. */
+    public function updateEmotionalState(string $sessionId, string $message): array {}
+    public function getEmotionalState(string $sessionId = 'default'): array {}
+    /** Dynamically learn user/project likes & dislikes from natural text into persistent memory. */
+    public function learnPreferences(string $sessionId, string $message): array {}
+    /** / */
+    public function getPreferences(string $sessionId = 'default'): array {}
+    /** Situational & real-time environmental context (time-of-day, timezone, session turn, emotion, web status). */
+    public function getSituationalContext(string $sessionId = 'default'): array {}
+    /** Intelligent multilingual, structural & noisy-token decoder (character n-gram + phonetic + script detection). */
+    public function intelligentDecode(string $text): array {}
+    /** Evaluate good/bad, right/wrong, safety, and multi-criteria decisions without hardcoded answers. */
+    public function evaluateEthicsAndValues(string $proposition, string $sessionId = 'default'): array {}
+    /** Multi-criteria decision maker comparing options ("A vs B", "should I ...") using utility, ethics, KG & preferences. */
+    public function makeDecision(string $query, string $sessionId = 'default'): array {}
+    /** Multi-dimensional Deep Analysis Engine (KG + FTS5 + PPMI associations + AST + Risk/Value + Real-Time Web). */
+    public function deepAnalyze(string $topicOrInput, string $sessionId = 'default'): array {}
+    /** Register a deterministic Horn-clause / causal logic rule ("if A then B" / "A => B") for multi-hop inference. */
+    public function addLogicRule(string $antecedent, string $consequent): self {}
+    /** Forward-chaining multi-step logical inference (up to 5 hops) over registered rules & KG triples. */
+    public function inferLogic(string $premise, int $maxHops = 5): array {}
+    /** Autonomous Goal & Multi-Step Task Planner (decomposes goal into ordered executable steps). */
+    public function planGoal(string $goal, string $sessionId = 'default'): array {}
+    /** Set natural-language or structured system instructions that govern reply() rules, format, length, and guards. */
+    public function setInstructions(array|string $instructions): self {}
+    public function getInstructions(): array {}
+    /** Configure an optional shared fallback namespace (e.g. 'global') used when the current namespace has no confident answer. */
+    public function setFallbackNamespace(?string $namespace): self {}
+    public function getFallbackNamespace(): ?string {}
+    public function setAutoFallback(bool $enabled = true): self {}
+    public function setFactMemory(string $sessionId, string $key, mixed $value): void {}
+    public function getFactMemory(string $sessionId): array {}
+    public function rememberEpisode(string $sessionId, string $role, string $content, array $entities = []): void {}
+    public function resolveCoreferences(string $text, string $sessionId): string {}
+    public function recallEpisodic(string $sessionId, string $query, int $limit = 4): array {}
+    public function ingestLongDocument(string $title, string $text, string $sessionId = 'global', int $chunkWords = 180): int {}
+    public function registerTool(string $name, array $schema, callable $handler): self {}
+    public function saveAction(string $name, string $kind, array $config): self {}
+    public function listActions(): array {}
+    public function deleteAction(string $name): int {}
+    public function listRegisteredTools(): array {}
+    /** Execute either a runtime PHP registeredTool() or a persisted dynamic_actions rule (db_lookup/mcp/api/framework). */
+    public function executeDynamicTool(string $name, array $slots = [], string $rawText = ''): array {}
+    public function invokeTool(string $name, array $args = []): array {}
+    public function configureBridge(array $options): self {}
+    public function callMcp(string $target, string $method, array $params = [], array $options = []): array {}
+    public function callApi(string $endpoint, array $payload = [], string $method = 'POST', array $options = []): array {}
+    /** Invoke safe read/compute MyStack framework helpers via strict capability allowlist. */
+    public function callFramework(string $capability, array $args = []): array {}
+    /** Enable or configure autonomous SSRF-safe Web Search & URL Scraping for this namespace. */
+    public function setWebAccess(bool $enabled = true, array $options = []): self {}
+    /** / */
+    public function getWebAccess(): array {}
+    /** SSRF-safe HTTPS web page fetcher & HTML-to-clean-text scraper. */
+    public function fetchWebPage(string $url, array $options = []): array {}
+    /** Scrape a public HTTPS URL and immediately index it into Hybrid RAG + Auto-Mined KG. */
+    public function learnFromUrl(string $url, array $options = []): array {}
+    /** Zero-API-key SSRF-safe Web Search using public DuckDuckGo Instant Answer & Wikipedia REST APIs. */
+    public function webSearch(string $query, int $limit = 4, array $options = []): array {}
+    /** Render template placeholders: supports {{var}}, {var}, {$var}, {{$var}}, plus {{var|fallback}} / {$var|fallback}. */
+    public static function renderTemplate(string $template, array $vars, bool $htmlEscape = false): string {}
+    public function trainIntent(string $label, array $examples, array|string $responses = [], array $options = []): self {}
+    /** Multi-step Neuro-Symbolic Thinking Engine: */
+    public function think(string $query, string $sessionId = 'default', array $vars = []): array {}
+    public function reply(string $message, string $sessionId = 'default', array $vars = [], float $threshold = self::SAFETY_THRESHOLD): array {}
+    public function chatRespond(string $message, array $options = []): ?array {}
+    public function addFact(string $subject, string $predicate, string $object, array $meta = []): self {}
+    public function addFacts(array $triples): self {}
+    public function queryFacts(string $query, array $extraNegated = []): array {}
+    public function addGrammarRule(string $lhs, array $rhs, float $weight = 1.0): self {}
+    public function trainText(string $corpus, int $maxOrder = 4): self {}
+    /** Modified Kneser-Ney (4->3->2->1) + Beam Search (width=5) + POS grammatical constraint generator. */
+    public function generate(string $seed = '', array $options = []): string {}
+    /** Modified Kneser-Ney + Beam Search (width=5) generator with optional candidate & step trace. */
+    public function generateWithTrace(string $seed = '', array $options = []): array {}
+    /** Divergent Brainstorming & Conceptual Blending Engine (PPMI-64 + KG + FTS5 + Preferences + Web). */
+    public function brainstorm(string $topic, array $options = []): array {}
+    /** Multi-Format Creative Composer with Novelty + Coherence + Preference Ranking. */
+    public function composeCreative(string $prompt, array $options = []): array {}
+    /** Automatically extract (Subject, Predicate, Object) KG triples from uploaded documents or articles. */
+    public function extractAndStoreAutoFacts(string $title, string $content): int {}
+    public function addKnowledge(string $title, string $content, array $meta = [], bool $autoMine = true): int {}
+    public function searchKnowledge(string $query, int $limit = 3): array {}
+    public function askKnowledge(string $question): ?array {}
+    /** Parses PHP code into a structured Token-AST summary with cyclomatic complexity and static security findings. */
+    public static function analyzePhpAst(string $code): array {}
+    /** AlphaEvolve Symbolic Regression: evolves expression trees via Genetic Programming, */
+    public function evolveFormula(array $points, array $options = []): array {}
+    /** AlphaEvolve Parameter & Heuristic Optimizer against any deterministic fitness callback. */
+    public function evolveParams(array $paramSpace, callable $fitnessFn, array $options = []): array {}
+    /** Self-Evolving PHAI_Local threshold & calibration optimizer using validation samples. */
+    public function evolveModel(array $validationSamples = [], array $options = []): array {}
+    public function summarize(string $text, int $maxSentences = 3): string {}
+    public function evaluate(array $testSamples, float $threshold = self::SAFETY_THRESHOLD): array {}
+    public function crossValidate(int $folds = 5, float $threshold = self::SAFETY_THRESHOLD): array {}
+    public function stats(): array {}
+    /** Full 5-layer Neuro-Symbolic pipeline trace + Layer 5 dry-run/reply inspection for visualization & debugging. */
+    public function inspectPipeline(string $text, string $sessionId = 'default', float $threshold = self::SAFETY_THRESHOLD, bool $recordMemory = false): array {}
+    /** List all namespaces stored inside the unified .mystack/phai-model.sqlite model DB. */
+    public static function listNamespaces(?string $dbPath = NULL, ?string $activeNs = NULL): array {}
+    /** Query & paginate namespace records for Studio Data Browser. */
+    public function studioList(string $kind, string $search = '', int $limit = 60, int $offset = 0): array {}
+    /** Delete a single record from a namespace table and keep classifier/FTS indexes synchronized. */
+    public function studioDeleteItem(string $kind, string $key): array {}
+    /** Export complete namespace training bundle & memory as portable JSON-serializable array. */
+    public function studioExport(): array {}
+    /** Reset entire namespace or targeted memory scope cleanly. */
+    public function studioReset(string $scope = 'all'): array {}
+}
+
+/** Source: library/PHAI.php */
+class PHAI_Studio {
+    public static function handle(array $input = []): array {}
+    public static function markup(string $dataUrl = ''): string {}
+    public static function css(): string {}
+    public static function script(string $dataUrl = ''): string {}
 }
 
 /** Source: library/PHAP.php */
@@ -104,7 +342,7 @@ class PHAP {
     /** A-Z API EXECUTION ENGINE */
     public static function run(callable $logic, array $rules = [], string $successMsg = 'Action Successful'): void {}
     /** Universal Input Handler (JSON, POST, GET, Route Params) */
-    public static function input(?string $key = NULL, mixed $default = NULL): mixed {}
+    public static function input(?string $key = NULL, mixed $default = NULL, bool $escapeStrings = false): mixed {}
     /** Smart Resource Transformer */
     public static function resource(mixed $data, ?callable $callback = NULL): mixed {}
     /** Quick Success Response (200 OK) */
@@ -141,12 +379,26 @@ class PHAU {
     public static function socialUrl(string $provider, array $config): array {}
     /** UNIVERSAL ROUTER CALLBACK (`/callback`) */
     public static function listenCallback(string $route, array $configs, callable $onSuccess) {}
+    /** Store an authenticated user in PHSE session while stripping secret fields. */
+    public static function loginSession(array $user, string $sessionKey = 'auth_user', bool $regenerate = true): array {}
+    /** Return the currently authenticated user from PHSE session or Bearer JWT. */
+    public static function currentUser(string $sessionKey = 'auth_user'): ?array {}
+    /** Clear the authenticated session cleanly and rotate session ID. */
+    public static function logoutSession(string $sessionKey = 'auth_user'): void {}
+    /** Check whether the current or provided user holds one of the allowed roles. */
+    public static function hasRole(array|string $roles, ?array $user = NULL, string $sessionKey = 'auth_user'): bool {}
+    /** Built-in PHRO-compatible server-side role/auth middleware closure. */
+    public static function roleMiddleware(array|string $allowedRoles = [], array $options = []): callable {}
+    /** Canonical RBAC role and permission definitions used by starters & admin UI. */
+    public static function roleMatrix(): array {}
 }
 
 /** Source: library/PHCD.php */
 class PHCD {
-    /** Initializes the PHCD class with custom paths and state. */
-    public static function initialize($state = '/cdn', $css = './library/../src/css/', $js = './library/../src/js/', ?callable $authorize = NULL) {}
+    public static function setAuthorize(?callable $callback): void {}
+    /** Renders the web UI for interacting with the CDN. */
+    public static function renderWebUI(string $apiBase = ''): string {}
+    public static function webUI(string $apiBase = '') {}
     /** Handles incoming POST requests related to CDN operations. */
     public static function handleRequest() {}
     /** Retrieves a list of files for specified packages based on their type (JavaScript or CSS). */
@@ -204,6 +456,14 @@ class PHCS {
 
 /** Source: library/PHDB.php */
 class PHDB {
+    /** Enable or disable opt-in automatic created_at / updated_at timestamps on insert/update. */
+    public static function timestamps(bool $enabled = true): void {}
+    /** Enable or disable in-memory query profiling & logging. */
+    public static function enableQueryLog(bool $enabled = true): void {}
+    /** Return recorded query log entries (SQL, timing in ms, driver, status). */
+    public static function getQueryLog(): array {}
+    /** Clear recorded query log entries. */
+    public static function flushQueryLog(): void {}
     /** Retrieve the last error message encountered. */
     public static function error() {}
     /** Get the ID generated from the last INSERT query. */
@@ -216,6 +476,7 @@ class PHDB {
     public static function connect() {}
     /** Disconnect from the database. */
     public static function disconnect() {}
+    public static function querySystem(string $query, array $params = []) {}
     /** The Ultimate Auto-Healing, Bulletproof Query Executor. */
     public static function query(string $query, array $params = [], bool $single = false) {}
     /** Stream a database result one row at a time without buffering the full */
@@ -280,7 +541,6 @@ class PHDB {
     public static function api(string $table, array|string $columns = '*', array $where = [], array $options = [], bool $return = false) {}
     /** Execute operations within a database transaction. */
     public static function transaction(callable $callback) {}
-    /** Clean database records with various options */
     public static function clean(string $table, array $options = []) {}
     /** Universal array/JSON/serialized/list management wrapper. */
     public static function array(string|bool $action, string $table, string $column, array $where, ...$args): mixed {}
@@ -288,8 +548,57 @@ class PHDB {
     public static function array_get(string $table, string $column, array $where, $key = NULL, $default = NULL) {}
     /** Sets a value in a column containing array-like data. */
     public static function array_set(string $table, string $column, array $where, $key = NULL, $value = NULL, bool $force = false) {}
+    /** Helper method to get primary key column name */
+    public static function primaryKey(string $table): string {}
     /** Close the database connection. */
     public static function close() {}
+    /** Start a fluent, prepared Query Builder on any table across mysqli/sqlite/pgsql. */
+    public static function table(string $table): \PHDB_Query {}
+    /** Quote a single identifier or table.column expression safely for the active driver. */
+    public static function quoteName(string $identifier): string {}
+    /** Register a relation on a table for eager loading via with() / loadRelations(). */
+    public static function relate(string $table, string $relation, array $spec): void {}
+    public static function hasOne(string $table, string $relation, string $relatedTable, ?string $foreignKey = NULL, string $localKey = 'id'): void {}
+    public static function hasMany(string $table, string $relation, string $relatedTable, ?string $foreignKey = NULL, string $localKey = 'id'): void {}
+    public static function belongsTo(string $table, string $relation, string $relatedTable, ?string $foreignKey = NULL, string $ownerKey = 'id'): void {}
+    public static function belongsToMany(string $table, string $relation, string $relatedTable, string $pivotTable, ?string $pivotLocalKey = NULL, ?string $pivotForeignKey = NULL, string $localKey = 'id', string $relatedKey = 'id'): void {}
+    public static function clearRelations(): void {}
+    /** List database tables across mysqli, sqlite, and pgsql in normalized form. */
+    public static function tables(): array {}
+    /** Inspect table indexes across mysqli, sqlite, and pgsql. */
+    public static function indexes(string $table): array {}
+    /** Create a single or composite index (optionally unique) across mysqli/sqlite/pgsql. */
+    public static function createIndex(string $table, array|string $columns, ?string $indexName = NULL, bool $unique = false): bool {}
+    /** Drop an index cleanly across mysqli, sqlite, and pgsql. */
+    public static function dropIndex(string $table, string $indexName): bool {}
+    /** Atomically increment a numeric column for matching rows. */
+    public static function increment(string $table, string $column, int|float $amount = 1, array $where = [], array $extra = []): bool {}
+    /** Atomically decrement a numeric column for matching rows. */
+    public static function decrement(string $table, string $column, int|float $amount = 1, array $where = [], array $extra = []): bool {}
+    /** Soft-delete matching rows by setting a nullable timestamp column (default: deleted_at). */
+    public static function softDelete(string $table, array $where, string $column = 'deleted_at'): bool {}
+    /** Restore soft-deleted rows by clearing the deleted_at timestamp column to NULL. */
+    public static function restore(string $table, array $where, string $column = 'deleted_at'): bool {}
+    /** Batch eager-load registered relations onto a result set (supports nested 'posts.comments' dot chains). */
+    public static function loadRelations(string $table, array $rows, array $relations): array {}
+    /** Inspect table schema differences safely without modifying tables or data. */
+    public static function diffSchema(string $table, array $columns): array {}
+    /** Non-destructive schema synchronization: creates missing table or adds missing */
+    public static function syncSafe(string $table, array $columns, bool $allowDrop = false): array {}
+    /** List tracked schema migrations applied through PHDB::applyMigration(). */
+    public static function appliedMigrations(): array {}
+    /** Apply a named migration once inside a transaction if not already recorded. */
+    public static function applyMigration(string $name, callable $up): array {}
+    /** Roll back a previously applied migration cleanly using its down callback. */
+    public static function rollbackMigration(string $name, callable $down): array {}
+    /** Handle DevTools Data Studio AJAX actions (phdb_*). Debug-mode protected. */
+    public static function studioHandler(array $input = []): array {}
+    /** Render the Enterprise Data Studio HTML UI for DevTools Data tab. */
+    public static function studioMarkup(string $dataUrl = ''): string {}
+    /** Return scoped CSS for the DevTools Data Studio workspace. */
+    public static function studioCss(): string {}
+    /** Return self-contained JS controller for the DevTools Data Studio workspace. */
+    public static function studioScript(string $dataUrl = ''): string {}
 }
 
 /** Source: library/PHDB.php */
@@ -312,6 +621,7 @@ class PHDB_Driver {
     public function commit(): void {}
     public function rollback(): void {}
     public function probe(array $config): array {}
+    public function fullTextCondition(array $quotedColumns, string $query): array {}
 }
 
 /** Source: library/PHDB.php */
@@ -334,6 +644,56 @@ class PHDB_PgsqlDriver {
     public function commit(): void {}
     public function rollback(): void {}
     public function probe(array $config): array {}
+    public function fullTextCondition(array $quotedColumns, string $query): array {}
+}
+
+/** Source: library/PHDB.php */
+class PHDB_Query {
+    public function __construct(string $table) {}
+    public function select(array|string $columns = '*'): self {}
+    public function distinct(bool $enabled = true): self {}
+    public function where(string $column, mixed $operatorOrValue, mixed $value = NULL): self {}
+    public function orWhere(string $column, mixed $operatorOrValue, mixed $value = NULL): self {}
+    public function whereIn(string $column, array $values, string $boolean = 'AND', bool $notIn = false): self {}
+    public function whereNotIn(string $column, array $values): self {}
+    public function orWhereIn(string $column, array $values): self {}
+    public function whereBetween(string $column, mixed $min, mixed $max, string $boolean = 'AND', bool $not = false): self {}
+    public function whereNull(string $column, bool $notNull = false): self {}
+    public function whereNotNull(string $column): self {}
+    public function withoutTrashed(string $column = 'deleted_at'): self {}
+    public function onlyTrashed(string $column = 'deleted_at'): self {}
+    public function whereFullText(array|string $columns, string $query): self {}
+    public function whereGroup(callable $callback, string $boolean = 'AND'): self {}
+    public function orWhereGroup(callable $callback): self {}
+    public function join(string $table, string $first, string $operator, string $second, string $type = 'INNER'): self {}
+    public function leftJoin(string $table, string $first, string $operator, string $second): self {}
+    public function groupBy(array|string $columns): self {}
+    public function having(string $column, mixed $operatorOrValue, mixed $value = NULL): self {}
+    public function orderBy(string $column, string $direction = 'ASC'): self {}
+    public function limit(int $limit): self {}
+    public function offset(int $offset): self {}
+    public function with(string ...$relations): self {}
+    public function lockForUpdate(): self {}
+    public function sharedLock(): self {}
+    public function toSql(): array {}
+    public function get(): array {}
+    public function stream(): \Generator {}
+    public function chunk(int $size, callable $callback): int {}
+    public function first(): ?array {}
+    public function value(string $column, mixed $default = NULL): mixed {}
+    public function count(): int {}
+    public function exists(): bool {}
+    public function paginate(int $page = 1, int $perPage = 15): array {}
+    public function insert(array $data): bool {}
+    public function upsert(array $data, bool $overwrite = true): bool {}
+    public function firstOrCreate(array $where, array $defaults = []): ?array {}
+    public function updateOrCreate(array $where, array $values = []): ?array {}
+    public function increment(string $column, int|float $amount = 1, array $extra = []): bool {}
+    public function decrement(string $column, int|float $amount = 1, array $extra = []): bool {}
+    public function update(array $data): bool {}
+    public function softDelete(string $column = 'deleted_at'): bool {}
+    public function restore(string $column = 'deleted_at'): bool {}
+    public function delete(bool $allowAll = false): bool {}
 }
 
 /** Source: library/PHDB.php */
@@ -361,6 +721,29 @@ class PHDB_SqliteDriver {
     public function commit(): void {}
     public function rollback(): void {}
     public function probe(array $config): array {}
+    public function fullTextCondition(array $quotedColumns, string $query): array {}
+}
+
+/** Source: library/PHDB.php */
+class PHDB_Studio {
+    public static function purgeLegacySecretsFile(): void {}
+    public static function tempGet(string $key): array {}
+    public static function tempSet(string $key, array $value, int $ttlMinutes = 1440): bool {}
+    public static function tempClear(string $key): void {}
+    public static function displayDbName(string $drv, string $dbname): string {}
+    public static function currentConfig(bool $masked = true): array {}
+    public static function phpLiteral(string $value): string {}
+    /** Intelligently persist active DB config into index.php (Top Priority). */
+    public static function syncIndexDbConfig(array $cfg): array {}
+    /** Intelligently persist SMTP Mail config into index.php (Top Priority). */
+    public static function syncIndexMailConfig(array $mail): array {}
+    /** Validate, test live, and persist DB connection (Priority 1: index.php, Temporary fallback: PHLS). */
+    public static function saveConnectionConfig(array $input): array {}
+    public static function bootRuntime(bool $force = false): void {}
+    public static function handle(array $input): array {}
+    public static function markup(string $dataUrl = ''): string {}
+    public static function css(): string {}
+    public static function script(string $dataUrl = ''): string {}
 }
 
 /** Source: library/PHDE.php */
@@ -373,12 +756,14 @@ class PHDE {
     public static function disableErrorReporting() {}
     /** Custom error handler to capture errors into a buffer. */
     public static function customErrorHandler($errno, $errstr, $errfile, $errline) {}
+    /** Record a caught Throwable/ParseError into the debug error buffer when debug mode is enabled. */
+    public static function captureThrowable(\Throwable $e): void {}
     /** Initialize error reporting settings. */
     public static function debug($state = true) {}
     public static function isDebug(): bool {}
     /** Get collected error messages as a string. */
     public static function errors($state = true) {}
-    /** Processes errors from the error buffer and returns a structured JSON representation of the errors. */
+    /** Processes errors from the error buffer and returns a structured array of the errors. */
     public static function errorJSON() {}
     /** Retrieves the content type from HTTP headers. */
     public static function getType() {}
@@ -386,8 +771,8 @@ class PHDE {
     public static function displayErrors($state = true) {}
     /** Set HTTP response headers for API responses. */
     public static function api($method = 'application/json') {}
-    /** Initializes the API testing tool (APIBAR) with a specified URL path. */
-    public static function apibar($url = '/apibar') {}
+    /** Initializes the API testing tool (APIBAR). */
+    public static function apibar(bool $allowAuthorizedDevtools = false) {}
     /** Set HTTP response headers for file downloads. */
     public static function file($name, $length) {}
     /** Set memory limit for PHP script. */
@@ -408,12 +793,13 @@ class PHED {
 
 /** Source: library/PHEM.php */
 class PHEM {
+    public static function getLog(): array {}
     /** Configure SMTP settings. */
-    public static function smtp($smtpHost, $smtpPort, $smtpSecure) {}
+    public static function smtp($smtpHost, $smtpPort, $smtpSecure = 'tls') {}
     /** Configure IMAP settings. */
-    public static function imap($imapHost, $imapPort, $imapSecure, $folder = 'INBOX') {}
+    public static function imap($imapHost, $imapPort, $imapSecure = '/ssl', $folder = 'INBOX') {}
     /** Configure POP3 settings. */
-    public static function pop($popHost, $popPort, $popSecure, $folder = 'INBOX') {}
+    public static function pop($popHost, $popPort, $popSecure = '/pop3/ssl', $folder = 'INBOX') {}
     /** Set SMTP login credentials. */
     public static function smtpLogin($username, $password) {}
     /** Set IMAP login credentials. */
@@ -421,21 +807,37 @@ class PHEM {
     /** Set POP3 login credentials. */
     public static function popLogin($username, $password) {}
     /** Retrieve emails using SMTP settings (alias for IMAP get). */
-    public static function smtpGet($filter, $limit) {}
+    public static function smtpGet($filter = 'ALL', $limit = 20) {}
     /** Send an email using IMAP settings (alias for SMTP send). */
     public static function imapSend($from, $name, $to, $cc, $bcc, $subject, $message) {}
     /** Send an email using POP3 settings (alias for SMTP send). */
     public static function popSend($from, $name, $to, $cc, $bcc, $subject, $message) {}
-    /** Retrieve emails using IMAP settings. */
-    public static function imapGet($filter, $limit) {}
-    /** Retrieve emails using POP3 settings. */
-    public static function popGet($filter, $limit) {}
+    /** Retrieve emails using IMAP settings (`ext-imap` with automatic native TCP/SSL socket fallback). */
+    public static function imapGet($filter = 'ALL', $limit = 20, array $options = []) {}
+    /** Retrieve emails using POP3 settings (`ext-imap` or automatic native TCP/SSL socket fallback). */
+    public static function popGet($filter = 'ALL', $limit = 20, array $options = []) {}
+    /** Quick-send helper matching docblock signature (`PHEM::send($to, $subject, $message, $options)`). */
+    public static function send($to, string $subject, string $message, array $options = []): array {}
     /** Send an email using SMTP settings. */
-    public static function smtpSend($from, $name, $to, $cc, $bcc, $subject, $message) {}
-    /** Display the SMTP log. */
+    public static function smtpSend($from, $name, $to, $cc, $bcc, $subject, $message, array $options = []) {}
+    /** Test SMTP, IMAP, or POP3 server connectivity & authentication without sending an email. */
+    public static function testConnection(string $protocol = 'smtp', array $cfg = []): array {}
+    public static function testSmtpConnection(array $cfg = []): array {}
+    public static function testImapConnection(array $cfg = []): array {}
+    public static function testPopConnection(array $cfg = []): array {}
+    /** Render `{{var}}` (HTML-escaped) and optional `{{{raw_var}}}` template placeholders. */
+    public static function renderTemplate(string $template, array $vars = [], bool $escapeHtml = true): string {}
+    /** Strict heuristic email deliverability & spam risk checker (0-100 score; not live DNS/SpamAssassin). */
+    public static function analyzeSpam(string $subject, string $html, array $meta = []): array {}
+    /** Display the SMTP log safely as HTML. */
     public static function showLog() {}
+    public static function loadSavedProfile(string $protocol = 'all'): array {}
+    public static function saveProfiles(array $input): array {}
+    public static function saveTemplate(string $name, string $subject, string $html, string $preheader = '', array $blocks = [], string $slug = ''): array {}
+    public static function listTemplates(): array {}
+    public static function deleteTemplate(string $slug): bool {}
     /** Queue an SMTP email for asynchronous delivery through the local console queue. */
-    public static function queue($from, $name, $to, $cc, $bcc, $subject, $message, $delay = 0, $tries = 3) {}
+    public static function queue($from, $name, $to, $cc, $bcc, $subject, $message, $delay = 0, $tries = 3, array $options = []) {}
     /** Restore a queued SMTP configuration and deliver one email message. */
     public static function queueSend(array $payload) {}
 }
@@ -443,6 +845,14 @@ class PHEM {
 /** Source: library/PHEM.php */
 class PHEM_MailQueueHandler {
     public static function handle(array $payload): void {}
+}
+
+/** Source: library/PHEM.php */
+class PHEM_Studio {
+    public static function studioHandler(array $input = []): array {}
+    public static function studioMarkup(string $dataUrl = ''): string {}
+    public static function studioCss(): string {}
+    public static function studioScript(string $dataUrl = ''): string {}
 }
 
 /** Source: library/PHEV.php */
@@ -459,6 +869,18 @@ class PHEV {
     public static function getHandler($message) {}
     public static function handler($requestPath, $action, $handler) {}
     public static function message($clientId, $message) {}
+    /** Register an optional external transport (e.g. Redis Pub/Sub) for multi-node broadcasts. */
+    public static function setTransport(?\PHEV_Transport $transport): void {}
+    /** One-line auto-setup for PHFY (ntfy / Web Push) transport. */
+    public static function usePhfy(string $topic = '', string $title = 'MyStack Event', array $options = []): void {}
+    /** Poll recent messages from the active PHFY (ntfy.sh) topic on the backend. */
+    public static function poll(string $since = '5m'): array {}
+    /** One-line auto-setup for Redis Pub/Sub transport. */
+    public static function useRedis(string $host = '127.0.0.1', int $port = 6379, string $password = '', string $prefix = 'mystack:phev:', float $timeout = 1.5): void {}
+    /** Publish a message to a specific channel via the active transport (and locally if 'broadcast'). */
+    public static function publish(string $channel, string $message): void {}
+    /** Safe, read-only client configuration exposed to /app.js (never includes secrets). */
+    public static function clientConfig(): array {}
     public static function broadcast($message) {}
     public static function disconnect($clientId = NULL) {}
     /** Initialize SSE headers */
@@ -471,6 +893,25 @@ class PHEV {
     public static function stream(callable $callback, int $interval = 10000) {}
     public static function streamUInew(string $key, int $interval = 10000) {}
     public static function streamUI(string $name = '/streamui', int $interval = 10000) {}
+}
+
+/** Source: library/PHEV.php */
+class PHEV_PhfyTransport {
+    public function __construct(string $topic = 'mystack-events', string $title = 'MyStack Event', array $options = []) {}
+    public function getTopic(): string {}
+    public function publish(string $channel, string $message): void {}
+}
+
+/** Source: library/PHEV.php */
+class PHEV_RedisTransport {
+    public function __construct(string $host = '127.0.0.1', int $port = 6379, string $password = '', string $prefix = 'mystack:phev:', float $timeout = 1.5) {}
+    public function getTopic(): string {}
+    public function publish(string $channel, string $message): void {}
+}
+
+/** Source: library/PHEV.php */
+class PHEV_Transport {
+    public function publish(string $channel, string $message): void {}
 }
 
 /** Source: library/PHFY.php */
@@ -682,6 +1123,20 @@ class PHJS {
     public static function appXrInit(array $opts = []): string {}
     public static function appPwaEnable(array $opts = []): string {}
     public static function appHydrate(): string {}
+    public static function appStream(string $url, array $opts = []): string {}
+    public static function appStreamPost(string $url, mixed $payload = NULL, array $opts = []): string {}
+    public static function appStreamAbort(string $id): string {}
+    public static function appJobPoll(string $url, array $opts = []): string {}
+    public static function appJobStop(string $id): string {}
+    public static function appCopy(string $textOrSelector, array $opts = []): string {}
+    public static function appShare(array $data = []): string {}
+    public static function appCountdown(string $selector, array $opts = []): string {}
+    public static function appMask(string $selector, string $pattern): string {}
+    public static function appDirtyGuard(string $selector = 'form', array $opts = []): string {}
+    public static function appSpeechListen(array $opts = []): string {}
+    public static function appSpeechSpeak(string $textOrSelector, array $opts = []): string {}
+    public static function appImageCompress(\PHJSExpression|string $fileVar = 'file', array $opts = []): string {}
+    public static function appInfinite(string $sentinelSelector, array $opts = []): string {}
     /** Mark trusted input as executable JavaScript instead of a JS string. */
     public static function expr(string $code): \PHJSExpression {}
     /** Translate a PHP value into a JavaScript value. */
@@ -756,6 +1211,14 @@ class PHJT {
 
 /** Source: library/PHLS.php */
 class PHLS {
+    /** Switch PHLS back to default single-host SQLite storage. */
+    public static function useSqlite(): void {}
+    /** Use a shared SQL database via PHDB for multi-server cluster state, locks & rate limits. */
+    public static function useDatabase(string $table = '_phls_store', string $tagTable = '_phls_tags'): void {}
+    /** Use Redis (zero-extension RESP2 TCP client) for multi-server shared cluster state. */
+    public static function useRedis(string $host = '127.0.0.1', int $port = 6379, string $password = '', string $prefix = 'mystack:phls:', int $db = 0, float $timeout = 1.5): void {}
+    /** Return active storage driver ('sqlite' | 'database' | 'redis'). */
+    public static function clusterDriver(): string {}
     /** Closes the database connection. Intended for use with register_shutdown_function. */
     public static function disconnect() {}
     /** Sets the storage file path. Must be called before any other method. */
@@ -768,6 +1231,8 @@ class PHLS {
     public static function addIfAbsent(string $key, $value, ?int $expiration = NULL, array $tags = []): bool {}
     /** Alias for add(). Included for API completeness. */
     public static function update(string $key, $value, ?int $expiration = NULL, array $tags = []): bool {}
+    /** Alias for add(). Stores or updates a key-value pair with optional TTL (minutes) and tags. */
+    public static function set(string $key, $value, ?int $expiration = NULL, array $tags = []): bool {}
     /** Removes a key-value pair. Handles nested keys automatically. */
     public static function remove(string $key) {}
     /** Manually expires a specific key. */
@@ -794,8 +1259,48 @@ class PHLS {
     public static function decrement(string $key, int $amount = 1, ?int $expiration = NULL): int {}
     /** Flushes (removes) all cache entries associated with a given tag. */
     public static function flushByTag(string $tag) {}
+    /** Alias for flushByTag(). Removes all cache entries associated with a given tag. */
+    public static function flushTag(string $tag) {}
     /** Removes all entries from the database. Use with caution! */
     public static function removeAll(bool $shrink = true) {}
+}
+
+/** Source: library/PHLS.php */
+class PHLS_DatabaseBackend {
+    public function __construct(string $table = '_phls_store', string $tagTable = '_phls_tags') {}
+    public function checker(bool $writeTest = false): array {}
+    public function add(string $key, mixed $value, ?int $expiration = NULL, array $tags = []): bool {}
+    public function addIfAbsent(string $key, mixed $value, ?int $expiration = NULL, array $tags = []): bool {}
+    public function get(string $key): mixed {}
+    public function remove(string $key): bool {}
+    public function increment(string $key, int $amount = 1, ?int $expiration = NULL): int {}
+    public function limitizer(string $key, mixed $value, int $limit = 20, ?int $expiration = NULL): bool {}
+    public function isExpired(string $key): bool {}
+    public function cleanup(): void {}
+    public function getExpiredDetails(): array {}
+    public function getActiveDetails(): array {}
+    public function getAll(): array {}
+    public function flushByTag(string $tag): bool {}
+    public function removeAll(): void {}
+}
+
+/** Source: library/PHLS.php */
+class PHLS_RedisBackend {
+    public function __construct(string $host, int $port, string $password, string $prefix, int $db, float $timeout) {}
+    public function checker(bool $writeTest = false): array {}
+    public function add(string $key, mixed $value, ?int $expiration = NULL, array $tags = []): bool {}
+    public function addIfAbsent(string $key, mixed $value, ?int $expiration = NULL, array $tags = []): bool {}
+    public function get(string $key): mixed {}
+    public function remove(string $key): bool {}
+    public function increment(string $key, int $amount = 1, ?int $expiration = NULL): int {}
+    public function limitizer(string $key, mixed $value, int $limit = 20, ?int $expiration = NULL): bool {}
+    public function isExpired(string $key): bool {}
+    public function cleanup(): void {}
+    public function getExpiredDetails(): array {}
+    public function getActiveDetails(): array {}
+    public function getAll(): array {}
+    public function flushByTag(string $tag): bool {}
+    public function removeAll(): void {}
 }
 
 /** Source: library/PHML.php */
@@ -862,8 +1367,6 @@ class PHMO {
     public static function traceId(): string {}
     public static function isProbeRequest(): bool {}
     public static function registerRoutes(): void {}
-    /** Registers a self-contained, read-only observability dashboard. */
-    public static function dashboard(string $url = '/monitor'): void {}
     /** Builds a bounded log report suitable for dashboards and local tooling. */
     public static function report(?string $date = NULL, int $limit = 500, string $level = '', string $search = ''): array {}
     public static function health(bool $withDependencies = false): array {}
@@ -871,6 +1374,8 @@ class PHMO {
     public static function metrics(?string $date = NULL): array {}
     public static function log(string $level, string $event, array $context = []): bool {}
     public static function finishRequest(): void {}
+    /** Unified Sci-Fi DevTools Hub (Overview, Monitor, API Bar, CDN, LiveMap). */
+    public static function devtools(string $route = '/devtool', array|string|null $password = NULL, ?bool $enabled = NULL, array $options = []): void {}
 }
 
 /** Source: library/PHOB.php */
@@ -898,6 +1403,22 @@ class PHOP {
 
 /** Source: library/PHPA.php */
 class PHPA {
+    public static function fake(bool $enabled = true): void {}
+    public static function isFake(): bool {}
+    public static function recordSandboxEntry(string $kind, string $id, array $record): void {}
+    public static function findSandboxEntry(string $kind, string $id): ?array {}
+    public static function sandboxHistory(int $limit = 30): array {}
+    public static function clearSandboxHistory(): bool {}
+    public static function gateway(string $name): \PHPAGatewayInterface {}
+    public static function charge(float $amount, string $currency, \PHPAGatewayInterface|string $gateway, string $orderId = '', array $options = []): array {}
+    public static function verify(\PHPAGatewayInterface|string $gateway, string $transactionId, array $options = []): array {}
+    public static function refund(\PHPAGatewayInterface|string $gateway, string $transactionId, ?float $amount = NULL, array $options = []): array {}
+    public static function handleWebhook(\PHPAGatewayInterface|string $gateway, string $payload, array $headers = [], array $context = []): array {}
+    public static function gatewayProfiles(): array {}
+    public static function studioHandler(array $input = []): array {}
+    public static function studioMarkup(string $dataUrl = ''): string {}
+    public static function studioCss(): string {}
+    public static function studioScript(string $dataUrl = ''): string {}
     public static function courier(string $name): \PHPACourierInterface {}
     public static function extendCourier(string $name, callable $factory): void {}
     public static function courierAvailable(?string $region = NULL): array {}
@@ -936,6 +1457,7 @@ class PHPAGatewayInterface {
 class PHPA_Aamarpay {
     public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
     public function verify(string $transactionId): array {}
+    public function webhook(string $payload, array $headers = [], array $context = []): array {}
     public function refund(string $transactionId, ?float $amount = NULL): array {}
 }
 
@@ -965,6 +1487,9 @@ class PHPA_BaseGateway {
     public function expect(string $orderId, ?float $amount = NULL, ?string $currency = NULL): self {}
     public function setKeys(string $key1, string $key2 = '', string $key3 = '', string $key4 = ''): self {}
     public function sandbox(bool $status = true): self {}
+    /** Enables built-in local simulator mode for key-free offline/sandbox testing. */
+    public function fake(array|bool $config = true): self {}
+    public function isFake(): bool {}
     public function capabilities(): array {}
     public function refund(string $transactionId, ?float $amount = NULL): array {}
     public function webhook(string $payload, array $headers = [], array $context = []): array {}
@@ -1033,6 +1558,8 @@ class PHPA_Coinpayments {
 /** Source: library/PHPA.php */
 class PHPA_Courier {
     public function __construct(array $profile) {}
+    public function fake(array|bool $config = true): self {}
+    public function isFake(): bool {}
     public function setKeys(string $key1, string $key2 = '', string $key3 = '', string $key4 = ''): self {}
     public function configure(array $options): self {}
     public function sandbox(bool $status = true): self {}
@@ -1054,6 +1581,31 @@ class PHPA_Cryptocom {
     public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
     public function verify(string $transactionId): array {}
     public function refund(string $transactionId, ?float $amount = NULL): array {}
+}
+
+/** Source: library/PHPA.php */
+class PHPA_Eps {
+    public function setIds(string $merchantId, string $storeId): self {}
+    public function setBaseUrl(string $baseUrl): self {}
+    public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
+    public function verify(string $transactionId): array {}
+    public function webhook(string $payload, array $headers = [], array $context = []): array {}
+    public function refund(string $transactionId, ?float $amount = NULL): array {}
+}
+
+/** Source: library/PHPA.php */
+class PHPA_Flutterwave {
+    public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
+    public function verify(string $transactionId): array {}
+    public function refund(string $transactionId, ?float $amount = NULL): array {}
+    public function webhook(string $payload, array $headers = [], array $context = []): array {}
+}
+
+/** Source: library/PHPA.php */
+class PHPA_Lemonsqueezy {
+    public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
+    public function verify(string $transactionId): array {}
+    public function webhook(string $payload, array $headers = [], array $context = []): array {}
 }
 
 /** Source: library/PHPA.php */
@@ -1094,6 +1646,14 @@ class PHPA_Nowpayments {
 }
 
 /** Source: library/PHPA.php */
+class PHPA_Paddle {
+    public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
+    public function verify(string $transactionId): array {}
+    public function refund(string $transactionId, ?float $amount = NULL): array {}
+    public function webhook(string $payload, array $headers = [], array $context = []): array {}
+}
+
+/** Source: library/PHPA.php */
 class PHPA_Payoneer {
     public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
     public function verify(string $transactionId): array {}
@@ -1106,6 +1666,14 @@ class PHPA_Paypal {
     public function capture(string $orderId): array {}
     public function verify(string $transactionId): array {}
     public function refund(string $transactionId, ?float $amount = NULL): array {}
+}
+
+/** Source: library/PHPA.php */
+class PHPA_Paystack {
+    public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
+    public function verify(string $transactionId): array {}
+    public function refund(string $transactionId, ?float $amount = NULL): array {}
+    public function webhook(string $payload, array $headers = [], array $context = []): array {}
 }
 
 /** Source: library/PHPA.php */
@@ -1163,6 +1731,14 @@ class PHPA_Stripe {
 }
 
 /** Source: library/PHPA.php */
+class PHPA_Studio {
+    public static function handle(array $input): array {}
+    public static function css(): string {}
+    public static function markup(string $dataUrl = ''): string {}
+    public static function script(string $dataUrl = ''): string {}
+}
+
+/** Source: library/PHPA.php */
 class PHPA_Surjopay {
     public function charge(float $amount, string $currency, string $orderId, array $options = []): array {}
     public function verify(string $transactionId): array {}
@@ -1190,6 +1766,122 @@ class PHPA_Upay {
     public function refund(string $transactionId, ?float $amount = NULL): array {}
 }
 
+/** Source: library/PHPB.php */
+class PHPB {
+    /** Configure PHPB runtime behavior. */
+    public static function configure(array $options = []): void {}
+    /** Return merged PHPB runtime configuration. */
+    public static function config(): array {}
+    /** Determine whether PHPB runtime and builder routes are enabled. */
+    public static function isEnabled(): bool {}
+    /** Auto-mount active builder routes onto PHRO without duplicating user routes. */
+    public static function registerRoutes(): int {}
+    /** Dispatch DevTools Builder API actions safely after auth & CSRF checks. */
+    public static function handleApi(string $action, array $input = []): array {}
+    /** Render isolated HTML output for the Builder Live Review iframe. */
+    public static function renderPreview(array $payload = []): string {}
+    /** List all flat component/*.php and app/*.php files, connections, routes, and blueprints. */
+    public static function listAll(): array {}
+    /** Load a single flat component/*.php or app/*.php artifact with canvas & metadata. */
+    public static function load(string $name, string $scope = 'component'): array {}
+    /** Save or create a component/*.php or app/*.php artifact atomically with revision history. */
+    public static function save(array $payload): array {}
+    /** Delete a component/*.php or app/*.php artifact after dependency validation. */
+    public static function delete(string $name, string $scope = 'component', bool $force = false): array {}
+    /** Return saved revision timestamps for an artifact. */
+    public static function history(string $name, string $scope = 'component'): array {}
+    /** Restore a previous snapshot from revision history. */
+    public static function restore(string $name, string $versionId, string $scope = 'component'): array {}
+    /** Lint PHP + PHJC directives + HTML tags using PHP's non-executing TOKEN_PARSE tokenizer. */
+    public static function lintSource(string $code, string $scope = 'component'): array {}
+    /** Format HTML/CSS/JS/PHJC/PHP cleanly with predictable indentation. */
+    public static function formatSource(string $code, string $lang = 'php'): string {}
+    /** Compile visual GrapesJS HTML + CSS + JS into clean idiomatic MyStack source code. */
+    public static function compileToMyStack(array $design): string {}
+    /** Extract HTML, CSS, and JS segments from a PHP/PHJC template for the visual editor. */
+    public static function extractVisualFromCode(string $code): array {}
+    /** Parse connections, slots, variables, layout parent, and class methods from source code. */
+    public static function extractMeta(string $code): array {}
+    /** Auto-generate a clean flat app/*Controller.php + optional route + view binding. */
+    public static function scaffoldController(array $spec): array {}
+    /** Persist layout, component, and backend connections cleanly. */
+    public static function saveConnection(array $payload): array {}
+    /** Create or update a dynamic PHRO route managed by PHPB. */
+    public static function saveRoute(array $payload): array {}
+    /** Delete a PHPB-managed route by ID. */
+    public static function deleteRoute(string $id): array {}
+    /** Search live PHUI catalog entries and return studio-ready HTML snippets. */
+    public static function phuiCatalog(string $query = '', string $group = '', int $limit = 120): array {}
+    /** Scan src/{img,video,audio,doc,files,upload} media assets for Studio Media Manager. */
+    public static function mediaLibrary(string $folder = ''): array {}
+    /** Upload a validated media asset into src/{img|video|audio|doc|files|upload}. */
+    public static function uploadMedia(string $folder, array $file): array {}
+    /** AI for Code Builder & UI Generator (Auto PHAI cluster + Smart Local MyStack Synthesizer). */
+    public static function aiGenerateUi(array $payload): array {}
+    /** Safely remove a file from src/{img|video|audio|doc|files|upload}. */
+    public static function deleteMedia(string $folder, string $relPath): array {}
+    /** Apply one of the built-in MyStack starter blueprints to flat component/ & app/ files. */
+    public static function applyBlueprint(string $blueprintId, string $targetName = '', bool $overwrite = false, array|bool $options = false): array {}
+    /** Render Builder Pro Studio HTML pane markup for PHMO::devtools(). */
+    public static function studioMarkup(string $dataUrl): string {}
+    /** Return scoped stylesheet for the Builder DevTools workspace pane. */
+    public static function studioCss(): string {}
+    /** Return Studio JS script tag + Ace/GrapesJS/Tailwind offline-first loaders + MyStack IDE integration. */
+    public static function studioScript(string $dataUrl): string {}
+    /** Return all available A-Z starter blueprints & architecture modes. */
+    public static function starterCatalog(): array {}
+    /** Resolve a starter slug or alias to its canonical blueprint ID. */
+    public static function resolveStarterSlug(string $slug): string {}
+    public static function flowCatalog(): array {}
+    /** Build 1,080+ searchable Frontend & Backend Flow Presets for DevTools Visual Flow. */
+    public static function flowPresetsCatalog(): array {}
+    /** Compile a Frontend Visual Flow graph into scoped, SPA-safe, selector-aware JavaScript/PHJS. */
+    public static function compileFlowToFrontendJs(array $graph): string {}
+    /** Compile a Backend Visual Flow graph into clean static MyStack controller PHP code. */
+    public static function compileFlowToBackendPhp(array $graph, array $context = []): array {}
+    /** Compile & save a Visual Flow graph cleanly into component/*.php (JS) or app/*.php (PHP method). */
+    public static function applyFlow(array $payload): array {}
+    /** Boot saved runtime DB, SMTP, and Theme Token styles cleanly onto active MyStack libraries. */
+    public static function bootProjectRuntime(bool $forceDb = false): void {}
+    /** Return default Global Design Tokens compatible with PHUI & Tailwind utility themes. */
+    public static function defaultThemeTokens(): array {}
+    /** Return merged Global Design Tokens persisted in .mystack/phpb.json. */
+    public static function getThemeTokens(): array {}
+    /** Save Global Design Tokens atomically. */
+    public static function saveThemeTokens(array $input): array {}
+    /** Compile Design Tokens into scoped CSS variables & PHUI semantic theme utility classes. */
+    public static function themeTokensCss(): string {}
+    /** Return safe non-secret project settings for DevTools Config UI. */
+    public static function getPublicSettings(): array {}
+    /** Save project site metadata and optional SMTP mail settings (Priority 1: index.php, fallback: PHLS temporary). */
+    public static function saveProjectSettings(array $input): array {}
+    /** Send an SMTP verification email using active PHEM or temporary PHLS credentials. */
+    public static function testMailSend(array $input): array {}
+    /** Inspect PHUI component props schema and return live re-rendered HTML with custom props. */
+    public static function phuiPropsInspect(string $slug, mixed $props): array {}
+    /** Inspect active PHDB driver health, tables, columns, and row counts. */
+    public static function dbStatus(): array {}
+    /** Save DB connection configuration (Priority 1: index.php, fallback: PHLS temporary) and test live connection. */
+    public static function dbSaveConfig(array $input): array {}
+    /** Create or safely alter a database table visually using PHDB::createTable / syncSafe. */
+    public static function dbSaveTable(array $input): array {}
+    public static function dbDropTable(array $input): array {}
+    public static function dbRows(array $input): array {}
+    public static function dbSaveRow(array $input): array {}
+    public static function dbDeleteRow(array $input): array {}
+    /** 1-Click Smart Form-to-Database Generator: creates PHDB table + PHRO POST Controller + active route + PHJS flow. */
+    public static function formToDb(array $input): array {}
+    /** 1-Click Auto Admin CRUD Panel Generator from any database table. */
+    public static function generateAdminCrud(array $input): array {}
+    /** Guided Full-Stack Site Wizard: builds cohesive Layout, multi-page Views, DB tables, Controllers & Routes in 1 click. */
+    public static function runSiteWizard(array $input): array {}
+    /** Sandboxed Live Endpoint / Controller Tester for Builder routes & app controllers (no external SSRF). */
+    public static function testEndpoint(array $input): array {}
+    /** Production Go-Live Pre-Flight Security & Readiness Checklist. */
+    public static function preflightAudit(): array {}
+    public static function preflightApplyFix(array $input): array {}
+}
+
 /** Source: library/PHQR.php */
 class PHQR {
     /** Generate a memory-safe PNG data URI. */
@@ -1200,7 +1892,19 @@ class PHQR {
 class PHRO {
     /** Initializes the router. This can be called manually to set a custom base path, */
     public static function initialize($custom_base_path = NULL) {}
-    /** Configures and enables the security guard (WAF). */
+    public static function recordCaptchaFailure(string $scope = 'default', int $ttlMinutes = 15): int {}
+    public static function resetCaptchaFailures(string $scope = 'default'): void {}
+    public static function getCaptchaFailures(string $scope = 'default'): int {}
+    public static function isCaptchaRequired(string $scope = 'default', ?int $threshold = NULL): bool {}
+    /** Issue a randomized 3-mode server-bound CAPTCHA challenge (svg_text, math_logic, or shape_pick). */
+    public static function issueCaptcha(string $scope = 'default', ?int $forceType = NULL): array {}
+    /** Verify a single-use CAPTCHA challenge & issue a scoped server-side pass token on success. */
+    public static function verifyCaptcha(string $challengeId, string $answer, string $scope = 'default', bool $issuePass = true): array {}
+    /** Validate and consume a single-use CAPTCHA pass token issued by verifyCaptcha(). */
+    public static function consumeCaptchaPass(string $passToken, string $scope = 'default'): bool {}
+    public static function enforceCaptcha(string $scope = 'default', ?array $input = NULL, ?int $threshold = NULL): bool {}
+    /** Route middleware helper for zero-bypass CAPTCHA enforcement on protected routes. */
+    public static function captchaMiddleware(string $scope = 'default', ?int $threshold = NULL): callable {}
     public static function guard(array $config = []) {}
     /** Public proxy-aware HTTPS check for framework components such as PHCO. */
     public static function secure(): bool {}
@@ -1244,6 +1948,10 @@ class PHRO {
     public function name(string $name): self {}
     /** Attach middleware(s) to the most recently defined route. */
     public function middleware($middleware): self {}
+    /** Enable or disable CSRF verification for the most recently defined route or group. */
+    public function csrf(bool $enabled = true): self {}
+    /** Exempt the most recently defined route or group from CSRF verification. */
+    public function withoutCsrf(): self {}
     /** Attaches response headers to the most recently defined route or group. */
     public function header($header, ?string $value = NULL): self {}
     /** ⚡ THE ULTIMATE AI BRIDGE (MCP INTEGRATION) ⚡ */
@@ -1268,7 +1976,8 @@ class PHRO {
     public static function route(?string $identifier = NULL, ?array $params = []) {}
     /** Get the source code of the callback for the specified route. */
     public static function source($short, $method = 'GET') {}
-    /** Get the user's IP address. */
+    /** Execute a configuration/callback when the current request host or IP matches. */
+    public static function ifHost(array|string $hosts, callable $callback): bool {}
     public static function getUserIP() {}
     /** Gathers all HTTP request headers. */
     public static function gatherHeaders() {}
@@ -1411,14 +2120,25 @@ class PHRQ {
     public static function status(int $code = 200, ?string $msg = NULL) {}
     /** Set HTTP response headers for file downloads. */
     public static function file($name, $length) {}
+    public static function liveMapHostInfo(): array {}
     /** Handle live map data collection and processing based on the request. */
-    public static function livemap($url = '/livemap', $skipList = [], $limit = 10, $time = 1440) {}
+    public static function livemap(string $type = 'ui') {}
     /** Stream data to the client. */
     public static function stream(int $sleep = 1, string $type = 'text', ?callable $callback = NULL) {}
 }
 
 /** Source: library/PHSE.php */
 class PHSE {
+    /** Use default PHP file-backed sessions. */
+    public static function useFiles(): void {}
+    /** Use PHLS (SQLite, shared DB, or Redis cluster) as multi-node session storage. */
+    public static function usePhls(string $prefix = 'phse:sess:', int $ttlSeconds = 0): void {}
+    /** Store sessions directly in shared SQL database via PHDB for sticky-less load balancing. */
+    public static function useDatabase(string $table = '_phse_sessions', int $ttlSeconds = 0): void {}
+    /** Store sessions directly in Redis (zero PECL extensions needed) for cluster scaling. */
+    public static function useRedis(string $host = '127.0.0.1', int $port = 6379, string $password = '', string $prefix = 'mystack:sess:', int $db = 0, float $timeout = 1.5, int $ttlSeconds = 0): void {}
+    public static function driver(): string {}
+    public static function clusterHandler(): ?\SessionHandlerInterface {}
     /** সেশন স্টার্ট করার সময় ডিফল্ট সিকিউরিটি কনফিগারেশন চেক করা। */
     public static function start() {}
     /** সেশন ভেরিয়েবল সেট করা। */
@@ -1436,11 +2156,22 @@ class PHSE {
     /** সেশন ধ্বংস করা (Logout বা Reset এর জন্য)। */
     public static function removeAll() {}
     /** সিকিউরিটির জন্য সেশন আইডি রি-জেনারেট করা। */
-    public static function regenerateId() {}
+    public static function regenerateId(bool $deleteOldSession = true) {}
     /** সমস্ত ভ্যালিড সেশন ডাটা রিটার্ন করা। */
     public static function getAll() {}
     /** ডিবাগিং মেথড: সেশন কখন এক্সপায়ার হবে তা দেখার জন্য। */
     public static function getExpiryTime($key) {}
+}
+
+/** Source: library/PHSE.php */
+class PHSE_ClusterHandler {
+    public function __construct(string $mode, string $target, int $ttlSeconds = 0, array $redisCfg = []) {}
+    public function open(string $path, string $name): bool {}
+    public function close(): bool {}
+    public function read(string $id): string|false {}
+    public function write(string $id, string $data): bool {}
+    public function destroy(string $id): bool {}
+    public function gc(int $max_lifetime): int|false {}
 }
 
 /** Source: library/PHTM.php */
@@ -1540,6 +2271,182 @@ class PhvdRule {
     public static function exists(string $table, string $column): string {}
 }
 
+/** Source: library/PHWK.php */
+class PHWK {
+    /** Configure PHWK runtime settings cleanly (merges with defaults and persists toggleable metadata when needed). */
+    public static function configure(array $options = []): array {}
+    /** Resolve the default project-scoped Web Cron route (`/{PHCO::pre()}phwk/cron`). */
+    public static function defaultWebCronRoute(): string {}
+    /** Return effective runtime configuration (merged with persisted DevTools settings). */
+    public static function config(): array {}
+    /** Toggle automatic Execute-by-Request execution cleanly. */
+    public static function enableOnRequest(bool $enabled = true): void {}
+    /** Register PHWK shutdown hook for automatic Execute-by-Request on web traffic (skips CLI). */
+    public static function boot(): void {}
+    /** Return resolved `.mystack/console.sqlite` path. */
+    public static function resolveDbPath(): string {}
+    /** Open unified SQLite connection in WAL mode with backward-compatible column upgrades. */
+    public static function db(): \PDO {}
+    /** Close cached SQLite handle cleanly (useful during CLI cleanup/tests). */
+    public static function disconnect(): void {}
+    /** Register a named worker handler so jobs can be queued cleanly without serializing closures. */
+    public static function register(string $name, callable $handler): void {}
+    /** Register a lifecycle hook run before each job executes. */
+    public static function before(callable $hook): void {}
+    /** Register a lifecycle hook run after each job succeeds. */
+    public static function after(callable $hook): void {}
+    /** Register a lifecycle hook invoked when a job fails or moves to dead-letter. */
+    public static function onFailed(callable $hook): void {}
+    /** Queue a background job into `.mystack/console.sqlite` and return its numeric Job ID. */
+    public static function push(array|string $job, array $payload = [], array $options = []): int {}
+    /** Schedule a job after `$delaySeconds` delay. */
+    public static function later(int $delaySeconds, array|string $job, array $payload = [], array $options = []): int {}
+    /** Alias of `PHWK::push()` for intuitive async dispatch. */
+    public static function async(array|string $job, array $payload = [], array $options = []): int {}
+    /** Defer an in-memory closure/callback to execute right after the HTTP response finishes. */
+    public static function defer(callable $callback, array $payload = []): void {}
+    /** Queue sequential chained jobs so Step N+1 dispatches cleanly after Step N succeeds. */
+    public static function chain(array $steps, array $options = []): array {}
+    /** Queue a tracked batch of jobs with progress counters and optional `then` completion job. */
+    public static function batch(array $jobs, array $options = []): array {}
+    /** Queue an asynchronous AI request (supports offline `PHAI::local()` or `PHAI::cluster()`) without blocking HTTP users. */
+    public static function ai(array|string $promptOrSpec, array $options = []): int {}
+    /** Queue an SSRF-safe HTTPS webhook delivery with automatic retries. */
+    public static function webhook(string $url, array $payload = [], array $options = []): int {}
+    /** Queue an SMTP email via `PHEM::queue()` on the unified `.mystack/console.sqlite` queue. */
+    public static function mail(string $from, string $name, mixed $to, mixed $cc, mixed $bcc, string $subject, string $message, int $delay = 0, int $tries = 3): array {}
+    /** Register a fluent PHP cron schedule (`* * * * *`, 5-field cron, `@hourly`, `@daily`, `@every:60`). */
+    public static function cron(string $name, string $expression, callable|array|string $handler, array $options = []): \PHWK_Schedule {}
+    /** Register a fluent interval schedule running every `$seconds` seconds. */
+    public static function every(string $name, int $seconds, callable|array|string $handler, array $options = []): \PHWK_Schedule {}
+    /** Update in-memory schedule metadata cleanly from `PHWK_Schedule`. */
+    public static function updateMemoryScheduleMeta(string $name, array $patch): void {}
+    /** Persist a named in-memory schedule into `.mystack/console.sqlite` if its handler is serializable (`php` / `url` / `cli`). */
+    public static function persistMemorySchedule(string $name): bool {}
+    /** Persist or update a cron schedule inside `.mystack/console.sqlite` (`schedules` table). */
+    public static function saveSchedule(string $name, string $expression, string $target, array $options = []): array {}
+    /** Remove a persisted cron schedule by name. */
+    public static function removeSchedule(string $name): bool {}
+    /** List both persisted SQLite schedules and runtime-registered PHP schedules. */
+    public static function listSchedules(): array {}
+    /** Evaluate Cron expression due status cleanly. */
+    public static function cronDue(string $expression, int $lastRun, ?int $now = NULL, ?string $tz = NULL): bool {}
+    /** Run all due persisted + runtime cron schedules atomically with overlap protection. */
+    public static function runSchedules(bool $force = false, int $timeout = 300, string $triggerSource = 'cron', string $onlyName = ''): array {}
+    /** Reclaim stale running jobs whose reservation exceeded `$timeoutSeconds`. */
+    public static function reclaimStale(int $timeoutSeconds = 900): int {}
+    /** Execute one bounded pass of due schedules + pending queued jobs cleanly. */
+    public static function tick(array $options = []): array {}
+    /** Run a dedicated background worker loop (`--once` or `--daemon` mode) with heartbeat & safety caps. */
+    public static function work(array $options = []): array {}
+    /** Configure & register an explicit Web Cron URL endpoint (`/cron`, `/{PHCO::pre()}phwk/cron`, etc.). */
+    public static function webCron(string $route = '', array $options = []): void {}
+    /** Auto-mount configured Web Cron URL during `PHRO::listen()` when Web Cron is enabled and a secret exists. */
+    public static function registerRoutes(): int {}
+    /** Handle an incoming HTTP Web Cron trigger (`?key=...` or `Authorization: Bearer ...` or `X-PHWK-Key`). */
+    public static function handleWebCron(array $options = []): array {}
+    /** Get, set, or cryptographically generate the Web Cron secret key (stored in `.mystack/console.sqlite`). */
+    public static function secret(?string $newSecret = NULL, bool $regenerate = false): string {}
+    /** Return full ready-to-call Web Cron URL for external services like `cron-job.org`. */
+    public static function webCronUrl(?string $baseUrl = NULL): string {}
+    /** Execute-by-Request shutdown handler: runs non-blocking after response flush on HTTP requests when work exists. */
+    public static function onShutdown(): void {}
+    /** Get the `cron-job.org` REST API client bound to saved or provided API key. */
+    public static function cronJobOrg(?string $apiKey = NULL): \PHWK_CronJobOrg {}
+    /** Persist the `cron-job.org` API key in `.mystack/console.sqlite` (never logged). */
+    public static function saveCronJobOrgKey(string $apiKey): bool {}
+    /** Retrieve stored `cron-job.org` API key (decrypting automatically if encrypted). */
+    public static function getCronJobOrgKey(): string {}
+    /** Check whether a cron-job.org API key is saved without exposing it. */
+    public static function hasCronJobOrgKey(): bool {}
+    /** Generate copy-ready System Cron (crontab, systemd timer, or Windows schtasks) commands. */
+    public static function systemCronCommand(string $mode = 'crontab'): string {}
+    /** Query aggregate queue/schedule/worker status OR one specific Job ID + result. */
+    public static function status(?int $jobId = NULL): array {}
+    /** Return stored execution result & timing for a completed/failed job ID. */
+    public static function result(int $jobId): ?array {}
+    /** Return tracked batch progress (0..100%) and summary. */
+    public static function batchStatus(string $batchId): ?array {}
+    /** Return status counts (`pending`, `running`, `completed`, `failed`). */
+    public static function counts(): array {}
+    /** Retry one failed job ID or `'all'` failed jobs. */
+    public static function retry(string|int $idOrAll = 'all'): int {}
+    /** Delete one job row and its stored result cleanly. */
+    public static function forget(int $jobId): bool {}
+    /** Flush finished/failed/completed/runs/all job history safely. */
+    public static function flush(string $scope = 'finished'): int {}
+    /** List queued jobs filtered by status or queue. */
+    public static function listJobs(string $status = '', int $limit = 50, string $queue = ''): array {}
+    /** List dedicated worker instances and heartbeats (optionally only active within 120s). */
+    public static function listWorkers(bool $onlyActive = false): array {}
+    /** List recent job and cron execution history rows. */
+    public static function listRuns(int $limit = 50, string $kind = ''): array {}
+    /** Dispatch authenticated DevTools `phwk_*` actions cleanly. */
+    public static function studioHandler(array $input): array {}
+    /** Render DevTools `Worker` tab HTML markup. */
+    public static function studioMarkup(string $dataUrl = ''): string {}
+    /** Render scoped DevTools `Worker` CSS. */
+    public static function studioCss(): string {}
+    /** Render DevTools `Worker` JS controller. */
+    public static function studioScript(string $dataUrl = ''): string {}
+}
+
+/** Source: library/PHWK.php */
+class PHWK_CronExpr {
+    /** Validate a cron expression, named alias, or `@every:N` interval (seconds). */
+    public static function isValid(string $expr): bool {}
+    /** Determine whether a schedule expression is due to run at `$now`. */
+    public static function isDue(string $expr, int $lastRun, ?int $now = NULL, ?string $tz = NULL): bool {}
+    /** Convert any expression to cron-job.org `JobSchedule` payload arrays. */
+    public static function toCronJobOrgSchedule(string $expr, ?string $tz = NULL): array {}
+}
+
+/** Source: library/PHWK.php */
+class PHWK_CronJobOrg {
+    public function __construct(?string $apiKey = NULL, int $timeout = 15) {}
+    /** List all cron jobs configured in the cron-job.org account. */
+    public function listJobs(): array {}
+    /** Retrieve full details for one cron-job.org job ID. */
+    public function getJob(int $jobId): array {}
+    /** Create a new cron-job.org HTTP job using either `schedule` array or `cron` string. */
+    public function createJob(array $spec): array {}
+    /** Partially update an existing cron-job.org job ID. */
+    public function updateJob(int $jobId, array $patch): array {}
+    /** Enable or pause a cron-job.org job ID. */
+    public function enableJob(int $jobId, bool $enabled = true): array {}
+    /** Permanently delete a cron-job.org job ID. */
+    public function deleteJob(int $jobId): array {}
+    /** Fetch execution history items for a cron-job.org job ID. */
+    public function history(int $jobId): array {}
+    /** Fetch detailed headers, body and timing for one history identifier. */
+    public function historyItem(int $jobId, string $identifier): array {}
+    /** Find an existing job pointing to the same URL or create one automatically. */
+    public function syncWebCron(?string $url = NULL, string $cronExpr = '* * * * *', array $options = []): array {}
+    /** Execute an authenticated HTTPS request against `https://api.cron-job.org`. */
+    public function request(string $method, string $path, array $body = []): array {}
+}
+
+/** Source: library/PHWK.php */
+class PHWK_Schedule {
+    public function __construct(string $name) {}
+    /** Prevent overlapping execution for at least `$lockSeconds`. */
+    public function withoutOverlapping(int $lockSeconds = 300): self {}
+    /** Set an explicit IANA timezone for 5-field cron matching. */
+    public function timezone(string $tz): self {}
+    /** Enable or disable this schedule dynamically. */
+    public function enabled(bool $enabled = true): self {}
+    /** Persist this schedule target (for string/array/URL targets) into SQLite. */
+    public function persist(): self {}
+}
+
+/** Source: library/PHWK.php */
+class PHWK_Studio {
+    public static function handle(array $input): array {}
+    public static function markup(string $dataUrl = ''): string {}
+    public static function css(): string {}
+    public static function script(string $dataUrl = ''): string {}
+}
+
 /** Source: library/PHQR.php */
 class QR8BitByte {
     public function __construct($data) {}
@@ -1581,7 +2488,7 @@ class QRCode {
     public function hex2rgb($hex = 0) {}
     public function make() {}
     public function getBestMaskPattern() {}
-    public function createNullArray($length) {}
+    public static function createNullArray($length) {}
     public function makeImpl($test, $maskPattern) {}
     public function mapData(&$data, $maskPattern) {}
     public function setupPositionAdjustPattern() {}
@@ -1589,9 +2496,9 @@ class QRCode {
     public function setupTimingPattern() {}
     public function setupTypeNumber($test) {}
     public function setupTypeInfo($test, $maskPattern) {}
-    public function createData($typeNumber, $errorCorrectLevel, $dataArray) {}
+    public static function createData($typeNumber, $errorCorrectLevel, $dataArray) {}
     /** / */
-    public function createBytes(&$buffer, &$rsBlocks) {}
+    public static function createBytes(&$buffer, &$rsBlocks) {}
     public static function getMinimumQRCode($data, $errorCorrectLevel) {}
     public function createImage($size = 2, $margin = 2, $fg = 0, $bg = 16777215, $bgtrans = false) {}
     public function printHTML($size = '2px') {}

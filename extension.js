@@ -178,6 +178,11 @@ function activate(context) {
             );
             if (answer === 'Clear cache') await runCliCommand('cache:clear');
         })),
+        vscode.commands.registerCommand('mystack.queueStatus', () => safely(() => runCliCommand('queue:status'))),
+        vscode.commands.registerCommand('mystack.scheduleList', () => safely(() => runCliCommand('schedule:list'))),
+        vscode.commands.registerCommand('mystack.migrateStatus', () => safely(() => runCliCommand('migrate:status'))),
+        vscode.commands.registerCommand('mystack.docsBuild', () => safely(() => runCliCommand('docs:build'))),
+        vscode.commands.registerCommand('mystack.testApp', () => safely(() => runCliCommand('test:app'))),
         vscode.commands.registerCommand('mystack.showCommands', () => safely(async () => {
             const selected = await vscode.window.showQuickPick([
                 { label: '$(tools) Initialize workspace', command: 'mystack.init' },
@@ -189,6 +194,11 @@ function activate(context) {
                 { label: '$(add) Generate scaffold', command: 'mystack.generate' },
                 { label: '$(play) Serve dev server', command: 'mystack.serve' },
                 { label: '$(list-tree) List routes', command: 'mystack.routes' },
+                { label: '$(server-process) Queue status', command: 'mystack.queueStatus' },
+                { label: '$(clock) List schedules', command: 'mystack.scheduleList' },
+                { label: '$(database) Migration status', command: 'mystack.migrateStatus' },
+                { label: '$(file-code) Build docs & AI catalog', command: 'mystack.docsBuild' },
+                { label: '$(testing-run-icon) Run app tests', command: 'mystack.testApp' },
                 { label: '$(trash) Clear component cache', command: 'mystack.cacheClear' }
             ], { placeHolder: 'MyStack Framework' });
             if (selected) await vscode.commands.executeCommand(selected.command);
